@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { basename, isAbsolute } from 'node:path';
 import type { Project, ProjectInput, ProjectLink, ProjectLogo, RepoSettings } from '../shared/api.js';
-import { MAX_LABEL, MAX_LINKS, MAX_NAME, MAX_REPO_NAMES, colorFor, isLogoColor, normalizeLink } from '../shared/projects.js';
+import { MAX_LABEL, MAX_LINKS, MAX_NAME, MAX_REPO_NAMES, colorFor, isLogoColor, isRepoName, normalizeLink } from '../shared/projects.js';
 import { snippetsOf } from './snippets.js';
 
 /** At most this many projects are kept; past it, the one opened longest ago goes. */
@@ -45,14 +45,14 @@ function linksOf(raw: unknown): ProjectLink[] {
   return links;
 }
 
-/** A list of repo folder names: trimmed, each once, never a path or `.`/`..`, at most `MAX_REPO_NAMES`. */
+/** A list of repo names (see `isRepoName`): trimmed, each once, at most `MAX_REPO_NAMES`. */
 function repoNamesOf(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const names: string[] = [];
   for (const item of raw) {
     if (typeof item !== 'string') continue;
     const name = item.trim();
-    if (name === '' || name === '.' || name === '..' || /[/\\]/.test(name) || names.includes(name)) continue;
+    if (!isRepoName(name) || names.includes(name)) continue;
     names.push(name);
     if (names.length === MAX_REPO_NAMES) break;
   }

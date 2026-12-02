@@ -232,7 +232,10 @@ describe('repository settings', () => {
   it('reads settings from the state file: names only, each once, nothing else', () => {
     expect(repoSettingsOf(undefined)).toEqual({ order: [], ignored: [] });
     expect(repoSettingsOf('x')).toEqual({ order: [], ignored: [] });
-    expect(repoSettingsOf({ order: ['a', 'a', 3, '', ' b ', 'c/d', 'e\\f', '.', '..'], ignored: 'a' })).toEqual({ order: ['a', 'b'], ignored: [] });
+    expect(repoSettingsOf({ order: ['a', 'a', 3, '', ' b ', 'c/d', 'e\\f', '.', '..', '/g', 'h/', 'i//j', 'k/../l'], ignored: 'a' })).toEqual({
+      order: ['a', 'b', 'c/d'],
+      ignored: [],
+    });
     expect(repoSettingsOf({ order: Array.from({ length: 600 }, (_, i) => `r${i}`), ignored: [] }).order).toHaveLength(MAX_REPO_NAMES);
   });
 });

@@ -2,6 +2,7 @@
 // own, as for the rest of a project. Doesn't depend on Electron.
 import { randomUUID } from 'node:crypto';
 import type { Snippet, SnippetInput } from '../shared/api.js';
+import { isRepoName } from '../shared/projects.js';
 
 export const MAX_SNIPPETS = 200;
 export const MAX_SNIPPET_NAME = 80;
@@ -17,7 +18,7 @@ const folderName = (value: unknown) => {
   if (typeof value !== 'string') return null;
   const name = value.trim();
   if (name === '') return '';
-  return name === '.' || name === '..' || /[/\\\0]/.test(name) ? null : name;
+  return isRepoName(name) ? name : null;
 };
 
 /** The command as kept: Unix line endings, no blank lines at the end. */

@@ -92,6 +92,12 @@ export const NO_REPO_SETTINGS: RepoSettings = { order: [], ignored: [] };
 /** At most this many names are kept in each list of a project's repo settings. */
 export const MAX_REPO_NAMES = 500;
 
+/**
+ * A repo's name in a project: its folder relative to the project's, '/'-separated (`api`, `services/api`).
+ * Never absolute, never with a `.`/`..` or empty segment, a backslash or a NUL.
+ */
+export const isRepoName = (name: string) => name !== '' && !/[\\\0]/.test(name) && name.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+
 /** Every repo found: the ones named in `order` first, in that order (names gone are skipped), then the others alphabetically. */
 export function orderRepos<T extends { name: string }>(found: T[], order: string[]): T[] {
   const rank = new Map(order.map((name, index) => [name, index]));
