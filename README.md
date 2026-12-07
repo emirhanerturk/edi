@@ -119,6 +119,19 @@ Drop. A collapsed repository shows how many it has; the list starts folded. Clic
 diff in the center panel, where it can also be renamed. When a switch or pull is refused because of
 local changes, the error offers "Stash and switch" (or pull).
 
+### Branches
+
+<p align="center">
+  <img src="docs/images/branches.gif" width="580" alt="The branch menu: the local branches, then origin's branches with no local one yet; typing narrows them down">
+</p>
+
+The branch button opens the branch menu: the local branches, the current one first and the
+rest by their last commit, each with what it has to push and pull; under them each remote's branches that
+have no local branch yet, such as the ones Claude Code on the web pushes, newest first. Picking one of
+those makes a local branch of its name that tracks it. Type to search them all (every word, in any order);
+Enter picks the first match, or makes a new branch of what you typed when nothing matches. The menu's
+Fetch button brings in the remote's new branches without closing it.
+
 ## Claude summaries
 
 <p align="center">
@@ -374,7 +387,9 @@ preferences:
 - **The page cannot run commands.** The window is sandboxed and talks to the main process
   through a small typed bridge. A Git operation names a repository by path, and the main
   process accepts only the exact paths it discovered itself; an operation is one of a fixed
-  list, never free text. A commit message is passed to Git as a single argument. A snippet is
+  list, never free text. A commit message is passed to Git as a single argument. A remote's branch is
+  switched to only if the main process finds it in its own list of them; a local branch of its name is
+  made, tracking it, never one already there moved. A snippet is
   run by its id: the main process types the command it saved into a new terminal, in the folder it
   checks is still the project's, and asks first when the snippet says so.
 - **Reading files stays inside the repository.** The page names a file by its path in a

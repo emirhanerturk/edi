@@ -78,6 +78,10 @@ export function GitPanel() {
       onDismissError={dismissError}
       onOpenIn={(repoPath, path, editor) => void useApp.getState().openIn(editor, repoPath, path)}
       loadBranches={(repoPath) => edi.branches(repoPath)}
+      fetchBranches={async (repoPath) => {
+        await gitOp(repoPath, { op: 'fetch' });
+        return edi.branches(repoPath);
+      }}
       // A new file has no old version to compare against: its content opens in the file view.
       onOpenFile={(repoPath, file, pin) => openInCenter({ kind: opensIn(file), repoPath, path: file.path }, pin)}
       selected={active && { repoPath: active.repoPath, path: active.path, kind: active.kind }}

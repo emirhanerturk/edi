@@ -89,9 +89,11 @@ describe('GitOps', () => {
     expect(await ops.run(repo, null as unknown as GitOp)).toEqual(invalid);
     expect(await ops.run(repo, { op: 'commit', message: 7 } as unknown as GitOp)).toEqual(invalid);
     expect(await ops.run(repo, { op: 'switch' } as unknown as GitOp)).toEqual(invalid);
+    expect(await ops.run(repo, { op: 'track', ref: ['origin/x'] } as unknown as GitOp)).toEqual(invalid);
     expect(await ops.run(repo, { op: 'stash', message: 'x' } as unknown as GitOp)).toEqual(invalid);
     expect(await ops.run(repo, { op: 'stash', message: 'x', staged: false, then: { op: 'push' } } as unknown as GitOp)).toEqual(invalid);
     expect(await ops.run(repo, { op: 'stash', message: 'x', staged: false, then: { op: 'switch' } } as unknown as GitOp)).toEqual(invalid);
+    expect(await ops.run(repo, { op: 'stash', message: 'x', staged: false, then: { op: 'track' } } as unknown as GitOp)).toEqual(invalid);
     // Retrying a switch or pull only makes sense after stashing everything.
     expect(await ops.run(repo, { op: 'stash', message: 'x', staged: true, then: { op: 'pull' } })).toEqual(invalid);
     expect(await ops.run(repo, { op: 'stashDrop', oid: 7 } as unknown as GitOp)).toEqual(invalid);
@@ -322,6 +324,38 @@ describe('GitOps', () => {
     expect(!failed.ok && failed.error).toMatch(/^Stashed your changes, but the switch failed: /);
     expect(ws.repo(repo)?.status?.stashes).toBe(2);
     expect(ws.repo(repo)?.busy).toBeNull();
+  });
+
+  it('switches to a branch only on the remote, after stashing what git refused to carry over', async () => {
+    const { repos, ws, ops } = await setup();
+    const repo = repos[0]!;
+    const bare = await addBareRemote(repo);
+    await git(repo, 'push', '-q', '-u', 'origin', 'main');
+    const peer = join(await makeTmpDir(), 'peer');
+    await git(repo, 'clone', '-q', bare, peer);
+    await git(peer, 'config', 'user.name', 'Peer');
+    await git(peer, 'config', 'user.email', 'peer@example.com');
+    await git(peer, 'switch', '-q', '-c', 'claude/fix-login');
+    await writeFile(join(peer, 'README.md'), 'from the web\n');
+    await git(peer, 'commit', '-q', '-am', 'fix: login');
+    await git(peer, 'push', '-q', '-u', 'origin', 'claude/fix-login');
+
+    // Not known until a fetch brings it.
+    const before = await ops.branches(repo);
+    expect(before.ok && before.remote).toEqual([]);
+    expect(await ops.run(repo, { op: 'fetch' })).toEqual({ ok: true, message: 'Fetched' });
+    const after = await ops.branches(repo);
+    expect(after.ok && after.remote.map((branch) => branch.ref)).toEqual(['origin/claude/fix-login']);
+
+    await writeFile(join(repo, 'README.md'), 'local edit\n');
+    await ws.refresh(repo);
+    const refused = await ops.run(repo, { op: 'track', ref: 'origin/claude/fix-login' });
+    expect(!refused.ok && refused.error).toMatch(/would be overwritten by checkout/);
+    expect(await ops.run(repo, { op: 'stash', message: '', staged: false, then: { op: 'track', ref: 'origin/claude/fix-login' } })).toEqual({
+      ok: true,
+      message: 'Switched to claude/fix-login',
+    });
+    expect(ws.repo(repo)?.status).toMatchObject({ head: 'claude/fix-login', upstream: 'origin/claude/fix-login', ahead: 0, behind: 0, stashes: 1, files: [] });
   });
 
   it('fetchAll runs in every repo with a remote and skips the rest', async () => {

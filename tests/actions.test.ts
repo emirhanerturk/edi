@@ -16,6 +16,7 @@ import {
   stageAll,
   stageFile,
   switchBranch,
+  trackBranch,
   unstageAll,
   unstageFile,
 } from '../src/git/actions.js';
@@ -354,7 +355,7 @@ describe('branch', () => {
   it('lists local branches and the current one', async () => {
     const repo = await newRepo();
     await git(repo, 'branch', 'feat/x');
-    expect(await names(repo)).toEqual({ ok: true, branches: ['feat/x', 'main'], current: 'main' });
+    expect(await names(repo)).toEqual({ ok: true, branches: ['feat/x', 'main'], remote: [], current: 'main' });
   });
 
   it('lists the most recently committed branch first, with its date and how far it is from its upstream', async () => {
@@ -369,6 +370,7 @@ describe('branch', () => {
     expect(list).toEqual({
       ok: true,
       current: 'feat/new',
+      remote: [],
       branches: [
         // Not on origin/main's new commit: 1 ahead, 1 behind.
         { name: 'feat/new', ahead: 1, behind: 1, updatedAt: 1_900_000_600_000 },
@@ -384,7 +386,7 @@ describe('branch', () => {
   it('has no current branch on a detached HEAD', async () => {
     const repo = await newRepo();
     await git(repo, 'checkout', '-q', '--detach');
-    expect(await names(repo)).toEqual({ ok: true, branches: ['main'], current: null });
+    expect(await names(repo)).toEqual({ ok: true, branches: ['main'], remote: [], current: null });
   });
 
   it('switches to an existing branch and creates a new one', async () => {
@@ -415,6 +417,69 @@ describe('branch', () => {
     const repo = await newRepo();
     expect((await createBranch(repo, 'bad name')).ok).toBe(false);
     expect((await statusOf(repo)).head).toBe('main');
+  });
+
+  it("lists the remote's branches that have no local branch, newest first; not one a local branch tracks or is named after", async () => {
+    const { repo, peer } = await repoWithRemoteAndPeer();
+    // Pushed from elsewhere, as Claude Code on the web does.
+    for (const [name, seconds] of [['claude/fix-login', 1_900_000_600], ['release/2.4', 1_900_000_000], ['tracked', 1_900_000_300], ['same', 1_900_000_100]] as const) {
+      await git(peer, 'switch', '-q', '-c', name, 'main');
+      await commitAt(peer, `feat: ${name}`, seconds);
+      await git(peer, 'push', '-q', '-u', 'origin', name);
+    }
+    expect(await names(repo)).toEqual({ ok: true, branches: ['main'], remote: [], current: 'main' });
+
+    await fetchRepo(repo);
+    await git(repo, 'remote', 'set-head', 'origin', 'main');
+    await git(repo, 'branch', '-q', '--track', 'mine', 'origin/tracked');
+    await git(repo, 'branch', '-q', '--no-track', 'same', 'main');
+    const list = await listBranches(repo);
+    expect(list.ok && list.remote).toEqual([
+      { ref: 'origin/claude/fix-login', remote: 'origin', name: 'claude/fix-login', updatedAt: 1_900_000_600_000 },
+      { ref: 'origin/release/2.4', remote: 'origin', name: 'release/2.4', updatedAt: 1_900_000_000_000 },
+    ]);
+  });
+
+  it('switches to a remote branch: a local branch of its name, tracking it', async () => {
+    const { repo, peer } = await repoWithRemoteAndPeer();
+    await git(peer, 'switch', '-q', '-c', 'claude/fix-login');
+    await commitAt(peer, 'fix: login', 1_900_000_000);
+    await git(peer, 'push', '-q', '-u', 'origin', 'claude/fix-login');
+    // A tag of the same name as the remote ref is not taken for it.
+    await git(repo, 'tag', 'origin/claude/fix-login');
+    await fetchRepo(repo);
+
+    expect(await trackBranch(repo, 'origin/claude/fix-login')).toEqual({ ok: true, message: 'Switched to claude/fix-login' });
+    const status = await statusOf(repo);
+    expect({ head: status.head, ahead: status.ahead, behind: status.behind }).toEqual({ head: 'claude/fix-login', ahead: 0, behind: 0 });
+    // Its upstream (git shows it as `remotes/origin/…` here, as the tag makes the short name ambiguous).
+    expect(await git(repo, 'config', 'branch.claude/fix-login.remote')).toBe('origin\n');
+    expect(await git(repo, 'config', 'branch.claude/fix-login.merge')).toBe('refs/heads/claude/fix-login\n');
+    expect(await git(repo, 'log', '-1', '--format=%s')).toBe('fix: login\n');
+    expect(await names(repo)).toEqual({ ok: true, branches: ['claude/fix-login', 'main'], remote: [], current: 'claude/fix-login' });
+  });
+
+  it("switches only to a remote branch the list has: not one with a local branch, a missing one or an option", async () => {
+    const { repo } = await repoWithRemoteAndPeer();
+    for (const ref of ['origin/main', 'origin/nope', '--detach', 'main', '']) {
+      expect((await trackBranch(repo, ref)).ok).toBe(false);
+    }
+    expect((await statusOf(repo)).head).toBe('main');
+  });
+
+  it('refuses a remote branch over a conflicting local change, and keeps the change', async () => {
+    const { repo, peer } = await repoWithRemoteAndPeer();
+    await git(peer, 'switch', '-q', '-c', 'feat/x');
+    await write(peer, 'README.md', 'feat/x content\n');
+    await git(peer, 'commit', '-q', '-am', 'feat: x');
+    await git(peer, 'push', '-q', '-u', 'origin', 'feat/x');
+    await fetchRepo(repo);
+    await write(repo, 'README.md', 'unsaved local change\n');
+
+    expect(await trackBranch(repo, 'origin/feat/x')).toEqual({ ok: false, error: 'Your local changes to README.md would be overwritten by checkout' });
+    expect((await statusOf(repo)).head).toBe('main');
+    expect(await readFile(join(repo, 'README.md'), 'utf8')).toBe('unsaved local change\n');
+    expect(await names(repo)).toMatchObject({ branches: ['main'] });
   });
 });
 
@@ -566,7 +631,7 @@ describe('deferred findings', () => {
     const repo = await newRepo();
     await git(repo, 'tag', 'release');
     await git(repo, 'switch', '-q', '-c', 'release');
-    expect(await names(repo)).toEqual({ ok: true, branches: ['main', 'release'], current: 'release' });
+    expect(await names(repo)).toEqual({ ok: true, branches: ['main', 'release'], remote: [], current: 'release' });
   });
 
   it('push republishes a branch whose upstream was deleted', async () => {

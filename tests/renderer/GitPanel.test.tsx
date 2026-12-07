@@ -754,6 +754,7 @@ describe('a detached HEAD', () => {
       ok: true as const,
       current: null,
       branches: [{ name: 'main', ahead: 0, behind: 0, updatedAt: Date.now() }],
+      remote: [],
     });
     render(<GitPanelView repos={[detached]} expanded={{ '/w/quizei-app': true }} onToggle={vi.fn()} onOp={onOp} loadBranches={loadBranches} />);
     const button = within(row('quizei-app')).getByTestId('branch-button');
@@ -765,6 +766,44 @@ describe('a detached HEAD', () => {
     expect(main.querySelector('.menu-check svg')).toBeNull();
     fireEvent.click(main);
     expect(onOp).toHaveBeenCalledWith('/w/quizei-app', { op: 'switch', branch: 'main' });
+  });
+});
+
+describe('The branch menu in a repo', () => {
+  afterEach(cleanup);
+
+  it("switches to a remote's branch, and fetches only where there is a remote", async () => {
+    const onOp = vi.fn();
+    const now = Date.now();
+    const loadBranches = async () => ({
+      ok: true as const,
+      current: 'main',
+      branches: [{ name: 'main', ahead: 0, behind: 0, updatedAt: now }],
+      remote: [{ ref: 'origin/claude/fix-login', remote: 'origin', name: 'claude/fix-login', updatedAt: now }],
+    });
+    const fetchBranches = vi.fn(loadBranches);
+    const app = repo('quizei-app');
+    const local = { ...repo('quizei-tools'), hasRemote: false };
+    render(
+      <GitPanelView
+        repos={[app, local]}
+        expanded={{ '/w/quizei-app': true, '/w/quizei-tools': true }}
+        onToggle={vi.fn()}
+        onOp={onOp}
+        loadBranches={loadBranches}
+        fetchBranches={fetchBranches}
+      />,
+    );
+    fireEvent.click(within(row('quizei-tools')).getByTestId('branch-button'));
+    await screen.findByRole('menuitem', { name: /main/ });
+    expect(screen.queryByTestId('branch-fetch')).toBeNull();
+    fireEvent.click(within(row('quizei-tools')).getByTestId('branch-button'));
+
+    fireEvent.click(within(row('quizei-app')).getByTestId('branch-button'));
+    fireEvent.click(await screen.findByTestId('branch-fetch'));
+    expect(fetchBranches).toHaveBeenCalledWith('/w/quizei-app');
+    fireEvent.click(await screen.findByRole('menuitem', { name: /claude\/fix-login/ }));
+    expect(onOp).toHaveBeenCalledWith('/w/quizei-app', { op: 'track', ref: 'origin/claude/fix-login' });
   });
 });
 

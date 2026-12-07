@@ -1,4 +1,4 @@
-import { commit, createBranch, fetchInBackground, fetchRepo, listBranches, pull, push, stageAll, stageFile, switchBranch, unstageAll, unstageFile } from '../git/actions.js';
+import { commit, createBranch, fetchInBackground, fetchRepo, listBranches, pull, push, stageAll, stageFile, switchBranch, trackBranch, unstageAll, unstageFile } from '../git/actions.js';
 import { type IncomingResult, type UnpushedResult, readIncoming, readUnpushed, undoLastCommit } from '../git/unpushed.js';
 import { applyStash, dropStash, listStashes, pushStash, readStash, renameStash } from '../git/stash.js';
 import { type Trash, discardAll, discardFile } from '../git/discard.js';
@@ -19,6 +19,7 @@ export function busyLabel(op: GitOp): string {
       return 'Committing…';
     case 'switch':
     case 'createBranch':
+    case 'track':
       return 'Switching…';
     case 'undoCommit':
       return 'Undoing commit…';
@@ -52,7 +53,7 @@ const INVALID: OpResult = { ok: false, error: 'Invalid operation' };
 function isRetry(then: unknown): then is StashRetry {
   if (typeof then !== 'object' || then === null) return false;
   const t = then as Record<string, unknown>;
-  return t.op === 'pull' || (t.op === 'switch' && typeof t.branch === 'string');
+  return t.op === 'pull' || (t.op === 'switch' && typeof t.branch === 'string') || (t.op === 'track' && typeof t.ref === 'string');
 }
 
 /** A file entry as the page shows it; discarding compares it with a fresh status, so every field matters. */
@@ -91,6 +92,8 @@ function isValidOp(op: unknown): op is GitOp {
     case 'switch':
     case 'createBranch':
       return typeof o.branch === 'string';
+    case 'track':
+      return typeof o.ref === 'string';
     case 'undoCommit':
     case 'revertCommit':
     case 'stashPop':
@@ -249,6 +252,8 @@ export class GitOps {
         return switchBranch(repo, op.branch);
       case 'createBranch':
         return createBranch(repo, op.branch);
+      case 'track':
+        return trackBranch(repo, op.ref);
       case 'undoCommit':
         return undoLastCommit(repo, op.oid);
       case 'revertCommit':

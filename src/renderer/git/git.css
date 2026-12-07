@@ -748,6 +748,53 @@ button.branch-chip:hover {
   min-width: 0;
 }
 
+/* The search on top: the field takes the row, the fetch button sits at its end. */
+.branch-search {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 3px;
+}
+
+.branch-search .menu-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 2px;
+  padding-left: 26px;
+}
+
+.branch-search-icon {
+  position: absolute;
+  left: 11px;
+  display: flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.branch-search .icon-button {
+  height: 28px;
+}
+
+/* A remote's branches under its name; a line says how many more a search would find. */
+.branch-remote {
+  margin-top: 4px;
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+
+.branch-more,
+.branch-none {
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* What Enter in the search field picks. */
+.branch-menu .menu-item[data-active='true'] {
+  background: var(--selected);
+}
+
 /* Only the list scrolls; "New branch…" stays fixed at the bottom. */
 .branch-list {
   flex: 1 1 auto;

@@ -234,6 +234,23 @@ const scenes = {
     await page.close();
   },
 
+  // The branch menu: local branches, then the remote's that have no local branch yet; then a search.
+  async branches(browser) {
+    const page = await open(browser, {}, { width: 1440, height: 900 });
+    await repo(page, 'quizei-app').getByTestId('branch-button').click();
+    await page.waitForSelector('.branch-menu .remote-branch');
+    await page.waitForTimeout(300);
+    const panel = await region(page, 'section.git');
+    const menu = await region(page, '.branch-menu');
+    const x = Math.min(panel.x, menu.x - 16);
+    const area = { x, y: panel.y, width: panel.x + panel.width - x, height: menu.y + menu.height + 16 - panel.y };
+    await frame(page, 'branches', 1.8, area, true);
+    await page.getByTestId('branch-search').pressSequentially('timer', { delay: 70 });
+    await page.waitForTimeout(300);
+    await frame(page, 'branches', 2.6, area, true);
+    await page.close();
+  },
+
   // Claude summaries: what a pull brings, then a commit message written from the changes.
   async summaries(browser) {
     const page = await open(browser, {}, { width: 1440, height: 1000 });

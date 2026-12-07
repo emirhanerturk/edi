@@ -71,6 +71,8 @@ export interface GitPanelProps {
   /** Opens the file in Zed (for conflicted files). */
   onOpenIn?(repoPath: string, path: string, editor: EditorId): void;
   loadBranches?(repoPath: string): Promise<BranchList>;
+  /** The branch menu's Fetch: fetches the repo, then reads its branches again. */
+  fetchBranches?(repoPath: string): Promise<BranchList>;
   /** A file row was clicked: a single click previews (`pin` false), a double click opens a permanent tab. */
   onOpenFile?(repoPath: string, file: FileChange, pin: boolean): void;
   /** What is open in the center panel; its row shows as selected. `kind` tells a stash (path: its id) from a file. */
@@ -109,7 +111,7 @@ export interface GitPanelProps {
   onRenameStash?(repoPath: string, stash: StashEntry, name: string): void;
 }
 
-const NO_BRANCHES: BranchList = { ok: true, branches: [], current: null };
+const NO_BRANCHES: BranchList = { ok: true, branches: [], remote: [], current: null };
 
 /** Git tab: all repos one below the other. The tab header lives in the right panel. */
 export function GitPanelView(props: GitPanelProps) {
@@ -224,7 +226,9 @@ function Repo(props: GitPanelProps & { repo: RepoView }) {
               title={status.detached ? `Detached HEAD at ${status.head}: pick a branch to switch back` : undefined}
               disabled={busy}
               load={() => props.loadBranches?.(repo.path) ?? Promise.resolve(NO_BRANCHES)}
+              fetch={repo.hasRemote && props.fetchBranches ? () => props.fetchBranches!(repo.path) : undefined}
               onSwitch={(branch) => run({ op: 'switch', branch })}
+              onTrack={(ref) => run({ op: 'track', ref })}
               onCreate={(branch) => run({ op: 'createBranch', branch })}
             />
             {repo.busy ? (

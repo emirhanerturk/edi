@@ -5,7 +5,7 @@
 import type { EditorId } from './editors.js';
 import type { LogoColor } from './projects.js';
 import type { ParsedDiff } from '../git/diffParse.js';
-import type { BlameCommit, BlameResult, BranchInfo, BranchList, HeadText, IncomingResult, RepoOperation, UnpushedResult } from '../git/types.js';
+import type { BlameCommit, BlameResult, BranchInfo, BranchList, HeadText, IncomingResult, RemoteBranchInfo, RepoOperation, UnpushedResult } from '../git/types.js';
 import type {
   CommitDetail,
   CommitFile,
@@ -27,7 +27,7 @@ import type {
 import type { StashDetail, StashEntry, StashList, StashResult } from '../git/types.js';
 import type { FileChangeResult, FileHistoryEntry, FileHistoryResult } from '../git/types.js';
 
-export type { BlameCommit, BlameResult, BranchInfo, BranchList, HeadText, IncomingResult, RepoOperation, UnpushedResult };
+export type { BlameCommit, BlameResult, BranchInfo, BranchList, HeadText, IncomingResult, RemoteBranchInfo, RepoOperation, UnpushedResult };
 export type { CommitDetail, CommitFile, CommitResult, CommitSummary, DirList, FileChange, FileContent, FileList, LogResult, ReplaceResult, TextFile, TextLine, TextQuery, TextSearchResult, WriteResult };
 
 /** What Replace All is about to do, for its question. */
@@ -217,6 +217,11 @@ export type GitOp =
   | { op: 'fetch' }
   | { op: 'switch'; branch: string }
   | { op: 'createBranch'; branch: string }
+  /**
+   * A branch only on a remote, as the branch list names it (`origin/claude/x`): a local branch of its name is
+   * created, tracking it, and switched to. The main process takes the ref only if the list still has it.
+   */
+  | { op: 'track'; ref: string }
   /** `git reset --soft HEAD~1`, only if HEAD is still `oid` and isn't pushed. */
   | { op: 'undoCommit'; oid: string }
   /** `git revert --no-edit`; aborted again at once if it stops on conflicts. */
@@ -237,7 +242,7 @@ export type GitOp =
   | { op: 'stashRename'; oid: string; message: string };
 
 /** What "Stash and switch" or "Stash and pull" runs again. */
-export type StashRetry = { op: 'switch'; branch: string } | { op: 'pull' };
+export type StashRetry = { op: 'switch'; branch: string } | { op: 'track'; ref: string } | { op: 'pull' };
 
 /** The right-click menu of a stash row. */
 export type StashMenuAction = 'pop' | 'apply' | 'drop';
