@@ -1,6 +1,6 @@
 import { type RunGitOptions, runGit } from './exec.js';
 import { type FileChange, type RepoStatus, getStatus, isStaged } from './status.js';
-import type { BranchList } from './types.js';
+import type { BranchList, RemoteBranchInfo } from './types.js';
 
 export type ActionResult = { ok: true; message: string } | { ok: false; error: string };
 export type DiffResult = { ok: true; text: string } | { ok: false; error: string };
@@ -182,34 +182,63 @@ export function fetchInBackground(repo: string): Promise<ActionResult> {
 }
 
 export async function listBranches(repo: string): Promise<BranchList> {
-  // Name, "ahead 1, behind 2" (empty when in sync or without an upstream, "gone" if it was deleted) and date.
-  // Reads only local refs: the counts are as of the last fetch.
+  // Name, "ahead 1, behind 2" (empty when in sync or without an upstream, "gone" if it was deleted), date and
+  // upstream. Reads only local refs: the counts, and the remotes' branches, are as of the last fetch.
   const refs = await runGit(repo, [
     'for-each-ref',
     '--sort=-committerdate',
-    '--format=%(refname:lstrip=2)%00%(upstream:track,nobracket)%00%(committerdate:unix)',
+    '--format=%(refname:lstrip=2)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(upstream)',
     'refs/heads',
   ]);
   if (!refs.ok) return { ok: false, error: refs.error };
   // Exits with 1 on a detached HEAD; that isn't an error, it means "no current branch".
   const currentRef = await runGit(repo, ['symbolic-ref', '-q', 'HEAD'], { okCodes: [0, 1] });
   if (!currentRef.ok) return { ok: false, error: currentRef.error };
+  const remote = await remoteBranches(repo);
+  if (!remote.ok) return remote;
+  const rows = refs.stdout
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split('\0'));
+  const branches = rows.map(([name = '', track = '', date = '0']) => ({
+    name,
+    ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0),
+    behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0),
+    updatedAt: Number(date) * 1000,
+  }));
+  // A remote branch that a local one has the name of, or tracks, is in the list already as that one.
+  const local = new Set(branches.map((branch) => branch.name));
+  const tracked = new Set(rows.map((row) => row[3] ?? '').filter((upstream) => upstream !== ''));
   return {
     ok: true,
-    branches: refs.stdout
-      .split('\n')
-      .filter((line) => line !== '')
-      .map((line) => {
-        const [name = '', track = '', date = '0'] = line.split('\0');
-        return {
-          name,
-          ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0),
-          behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0),
-          updatedAt: Number(date) * 1000,
-        };
-      }),
+    branches,
+    remote: remote.branches.filter((branch) => !local.has(branch.name) && !tracked.has(`refs/remotes/${branch.ref}`)),
     current: currentRef.stdout.trim().replace(/^refs\/heads\//, '') || null,
   };
+}
+
+/** The remotes' branches as of the last fetch, most recently committed to first; not a remote's HEAD. */
+async function remoteBranches(repo: string): Promise<{ ok: true; branches: RemoteBranchInfo[] } | { ok: false; error: string }> {
+  const remotes = await runGit(repo, ['remote']);
+  if (!remotes.ok) return { ok: false, error: remotes.error };
+  // Longest first: a remote named `a/b` wins over `a` for `a/b/main`.
+  const names = remotes.stdout
+    .split('\n')
+    .filter((name) => name !== '')
+    .sort((a, b) => b.length - a.length);
+  if (names.length === 0) return { ok: true, branches: [] };
+  const refs = await runGit(repo, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:lstrip=2)%00%(committerdate:unix)%00%(symref)', 'refs/remotes']);
+  if (!refs.ok) return { ok: false, error: refs.error };
+  const branches: RemoteBranchInfo[] = [];
+  for (const line of refs.stdout.split('\n')) {
+    const [ref = '', date = '0', symref = ''] = line.split('\0');
+    // `origin/HEAD` points at another of the list.
+    if (ref === '' || symref !== '') continue;
+    const remote = names.find((name) => ref.startsWith(`${name}/`));
+    if (remote === undefined) continue;
+    branches.push({ ref, remote, name: ref.slice(remote.length + 1), updatedAt: Number(date) * 1000 });
+  }
+  return { ok: true, branches };
 }
 
 /** A name starting with `-` would reach git as an option (like `--detach`); an empty name is invalid too. */
@@ -226,6 +255,23 @@ export async function createBranch(repo: string, name: string): Promise<ActionRe
   const invalid = invalidBranch(name);
   if (invalid) return invalid;
   return act(repo, ['switch', '-q', '-c', name], `Switched to ${name}`, {
+    timeoutMs: LOCAL_WRITE_TIMEOUT_MS,
+  });
+}
+
+/**
+ * Switches to a branch that is only on a remote, as the branch list names it (`origin/claude/fix-login`): a
+ * local branch of its name is created there, tracking it. The ref must be one of the list's remote branches.
+ */
+export async function trackBranch(repo: string, ref: string): Promise<ActionResult> {
+  const list = await listBranches(repo);
+  if (!list.ok) return { ok: false, error: list.error };
+  const branch = list.remote.find((candidate) => candidate.ref === ref);
+  if (!branch) return { ok: false, error: `No remote branch ${ref} without a local one` };
+  const invalid = invalidBranch(branch.name);
+  if (invalid) return invalid;
+  // The full ref: `origin/x` alone could also be a local branch or a tag of that name.
+  return act(repo, ['switch', '-q', '--track', '-c', branch.name, `refs/remotes/${branch.ref}`], `Switched to ${branch.name}`, {
     timeoutMs: LOCAL_WRITE_TIMEOUT_MS,
   });
 }

@@ -483,7 +483,18 @@ export function ShareCard({ score, quizId }: { score: number; quizId: string }) 
       const file = fileChange('src/components/RankBadge.tsx', BADGE_HEAD, BADGE_HEAD.replace('  place: {', "  badge: { backgroundColor: '#f5c542' },\n  place: {"));
       return { ok: true, stash: { entry, short: entry.oid.slice(0, 7), files: [file], added: file.diff.added, removed: file.diff.removed, tooLarge: false } };
     },
-    branches: async () => ({ ok: true, current: 'feat/rank-badge', branches: [{ name: 'feat/rank-badge', ahead: 1, behind: 0, updatedAt: now - 40 * M }, { name: 'main', ahead: 0, behind: 0, updatedAt: now - 2 * D }, { name: 'feat/daily-challenge', ahead: 3, behind: 1, updatedAt: now - 4 * D }] }),
+    branches: async () => ({
+      ok: true,
+      current: 'feat/rank-badge',
+      branches: [{ name: 'feat/rank-badge', ahead: 1, behind: 0, updatedAt: now - 40 * M }, { name: 'main', ahead: 0, behind: 0, updatedAt: now - 2 * D }, { name: 'feat/daily-challenge', ahead: 3, behind: 1, updatedAt: now - 4 * D }],
+      // Pushed by Claude Code on the web, and a release branch nobody has here yet.
+      remote: [
+        ['claude/streak-badge-k3x9p', 6 * M],
+        ['claude/fix-timer-pause-2m7qd', 1 * H],
+        ['claude/ranking-cache-8hw2c', 5 * H],
+        ['release/2.3', 9 * D],
+      ].map(([name, ago]) => ({ ref: `origin/${name}`, remote: 'origin', name, updatedAt: now - ago })),
+    }),
     diff: async (repoPath, path) => {
       const name = repoName(repoPath);
       const st = repos.find((r) => r.name === name)?.status;

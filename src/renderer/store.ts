@@ -685,7 +685,7 @@ export const useApp = create<AppStore>((set, get) => ({
     const result = await edi.git(repoPath, op);
     // A switch or pull refused because of local changes can be run again once they are stashed.
     const retry: StashRetry | null =
-      result.ok || !isBlockedByLocalChanges(result.error) ? null : op.op === 'switch' ? op : op.op === 'pull' ? op : null;
+      result.ok || !isBlockedByLocalChanges(result.error) ? null : op.op === 'switch' || op.op === 'track' || op.op === 'pull' ? op : null;
     // A stash that was popped or dropped is gone: its tab closes.
     const gone = result.ok && (op.op === 'stashPop' || op.op === 'stashDrop') ? tabId({ kind: 'stash', repoPath, path: op.oid }) : null;
     set((state) => ({

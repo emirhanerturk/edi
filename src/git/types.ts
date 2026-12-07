@@ -149,8 +149,23 @@ export interface BranchInfo {
   updatedAt: number;
 }
 
-/** Local branches, most recently committed to first. */
-export type BranchList = { ok: true; branches: BranchInfo[]; current: string | null } | { ok: false; error: string };
+/** A branch on a remote with no local branch of its name, or tracking it, as of the last fetch. */
+export interface RemoteBranchInfo {
+  /** As git names it: `origin/claude/fix-login`. */
+  ref: string;
+  /** The remote: `origin`. */
+  remote: string;
+  /** Its name on the remote, which the local branch made by switching to it gets: `claude/fix-login`. */
+  name: string;
+  /** Committer date of its last commit, in ms. */
+  updatedAt: number;
+}
+
+/**
+ * Local branches and the remotes' other branches, each most recently committed to first. `remote` holds only
+ * branches no local branch has the name of or tracks.
+ */
+export type BranchList = { ok: true; branches: BranchInfo[]; remote: RemoteBranchInfo[]; current: string | null } | { ok: false; error: string };
 
 /** A stash in the list. */
 export interface StashEntry {
