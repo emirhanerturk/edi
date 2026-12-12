@@ -67,8 +67,8 @@ export interface Group {
 }
 
 /**
- * The files that match, grouped by repo: the best file first in each group, the group with the best file
- * first. At most `perRepo` files a repo.
+ * The files that match, grouped by repo in the order the repos are given (the Git tab's), the best file
+ * first in each group. At most `perRepo` files a repo.
  */
 export function search(query: string, repos: RepoFiles[], perRepo = 50): Group[] {
   const q = normalize(query);
@@ -83,5 +83,5 @@ export function search(query: string, repos: RepoFiles[], perRepo = 50): Group[]
     hits.sort((a, b) => b.match.score - a.match.score || a.path.localeCompare(b.path));
     groups.push({ repoPath: repo.repoPath, hits: hits.slice(0, perRepo), total: hits.length });
   }
-  return groups.sort((a, b) => b.hits[0]!.match.score - a.hits[0]!.match.score);
+  return groups;
 }
