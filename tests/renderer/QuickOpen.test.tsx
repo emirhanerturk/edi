@@ -32,10 +32,10 @@ describe('paletteRows', () => {
     expect(picks).toEqual([{ repoPath: '/w/backend', path: 'src/server.ts', positions: [], hint: 'quizei-backend' }]);
   });
 
-  it('groups the matches by repository, the best group first, and counts them', () => {
+  it("groups the matches by repository in the repos' order, and counts them", () => {
     const { rows, picks, total } = paletteRows('model', repos, []);
-    expect(rows.filter((row) => row.kind === 'group').map((row) => row.kind === 'group' && row.name)).toEqual(['quizei-app', 'quizei-admin', 'quizei-backend']);
-    expect(picks.map((pick) => pick.path)).toEqual(['src/api/models.ts', 'src/store/modelCache.ts', 'lib/models.ts', 'src/models/user.model.ts']);
+    expect(rows.filter((row) => row.kind === 'group').map((row) => row.kind === 'group' && row.name)).toEqual(['quizei-app', 'quizei-backend', 'quizei-admin']);
+    expect(picks.map((pick) => pick.path)).toEqual(['src/api/models.ts', 'src/store/modelCache.ts', 'src/models/user.model.ts', 'lib/models.ts']);
     expect(total).toBe(4);
   });
 });

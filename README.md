@@ -210,8 +210,8 @@ text, not by types: `export * from` is followed a few files deep, another object
   <img src="docs/images/quick-open.gif" alt="⌘P: typing part of a file's name lists the matches by repository; Enter opens the file">
 </p>
 
-⌘P finds a file by its name or path in every repository of the project, grouped by repository with
-the best match first; files ignored by git are left out. The arrow keys move, Enter opens the file
+⌘P finds a file by its name or path in every repository of the project, grouped by repository in the
+Git tab's order, each with its best match first; files ignored by git are left out. The arrow keys move, Enter opens the file
 (⌘Enter keeps it in a tab); with nothing typed it lists the files opened last.
 
 ## Search

@@ -31,15 +31,16 @@ describe('runs', () => {
 });
 
 describe('search', () => {
-  it('groups by repo, the best file and the best group first', () => {
+  it("groups by repo in the repos' order, the best file first in each; a repo with no match is left out", () => {
     const groups = search('model', [
-      { repoPath: '/w/admin', files: ['lib/models.ts', 'components/ModelBadge.tsx', 'app/page.tsx'] },
       { repoPath: '/w/backend', files: ['src/models/user.model.ts', 'src/server.ts'] },
       { repoPath: '/w/web', files: ['index.html'] },
+      // Its best file matches better than the backend's: it stays after it all the same.
+      { repoPath: '/w/admin', files: ['app/page.tsx', 'components/ModelBadge.tsx', 'lib/models.ts'] },
     ]);
     expect(groups.map((group) => [group.repoPath, group.hits.map((hit) => hit.path)])).toEqual([
-      ['/w/admin', ['lib/models.ts', 'components/ModelBadge.tsx']],
       ['/w/backend', ['src/models/user.model.ts']],
+      ['/w/admin', ['lib/models.ts', 'components/ModelBadge.tsx']],
     ]);
   });
 });
