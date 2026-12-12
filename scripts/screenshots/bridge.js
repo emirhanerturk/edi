@@ -393,6 +393,7 @@ export function ShareCard({ score, quizId }: { score: number; quizId: string }) 
     logoUrl: null,
     exists: true,
     open: false,
+    elsewhere: false,
     ...over,
   });
   const snippets = [
@@ -406,7 +407,8 @@ export function ShareCard({ score, quizId }: { score: number; quizId: string }) 
   ];
   const projects = [
     project('quizei', 'Quizei', 'purple', 0, 5, [{ url: 'https://quizei.com/', label: '' }, { url: 'https://quizei.com/admin', label: 'Admin' }], { dir, snippets, open: true }),
-    project('atlas', 'Atlas', 'blue', 1 * D, 3, [{ url: 'https://atlas.example/', label: '' }]),
+    // Open in another window: its card says so.
+    project('atlas', 'Atlas', 'blue', 1 * D, 3, [{ url: 'https://atlas.example/', label: '' }], { elsewhere: true }),
     project('lumen', 'Lumen', 'orange', 3 * D, 2, [{ url: 'https://lumen.example/', label: '' }]),
     project('fieldnotes', 'Field Notes', 'green', 8 * D, 1),
     project('kite', 'Kite', 'cyan', 20 * D, 4, [{ url: 'https://kite.example/', label: '' }]),

@@ -113,6 +113,9 @@ export function ProjectsScreen({ overlay }: { overlay: boolean }) {
               <span className="mono">esc</span> back to {openName}
             </span>
           )}
+          <span>
+            <span className="mono">⌘</span>-click opens it in a new window
+          </span>
           <span>Right-click a project to edit it or remove it from the list</span>
         </div>
       </div>
@@ -122,14 +125,18 @@ export function ProjectsScreen({ overlay }: { overlay: boolean }) {
 
 interface CardProps {
   project: ProjectView;
-  badge: 'open' | 'last' | null;
+  badge: 'open' | 'elsewhere' | 'last' | null;
   home: string;
   now: number;
 }
 
-/** A project on the Projects screen: a click opens it; the … button and a right-click give the rest. */
+/**
+ * A project on the Projects screen: a click opens it (⌘-click in a new window); the … button and a
+ * right-click give the rest.
+ */
 function ProjectCard({ project, badge, home, now }: CardProps) {
   const openProject = useApp((s) => s.openProject);
+  const openProjectInNewWindow = useApp((s) => s.openProjectInNewWindow);
   const sessions = useApp((s) => (project.open ? s.workspace.rootSessions + s.workspace.repos.reduce((sum, repo) => sum + repo.claude, 0) : 0));
   const main = project.links[0];
   const more = project.links.length - 1;
@@ -138,6 +145,7 @@ function ProjectCard({ project, badge, home, now }: CardProps) {
     const action: ProjectMenuAction | null = await edi.projectMenu(project.id);
     const state = useApp.getState();
     if (action === 'open') await state.openProject(project.id);
+    else if (action === 'window') await state.openProjectInNewWindow(project.id);
     else if (action === 'edit') await state.startEditProject(project.id);
     else if (action === 'reveal') await edi.revealProject(project.id);
     else if (action === 'remove') await state.removeProject(project.id);
@@ -155,7 +163,13 @@ function ProjectCard({ project, badge, home, now }: CardProps) {
 
   return (
     <div className={`project-card-wrap${badge ? ' has-badge' : ''}`} data-testid="project-card" data-project={project.name}>
-      <button className={`project-card${badge ? ` is-${badge}` : ''}`} data-card onClick={() => void openProject(project.id)} onContextMenu={onContextMenu}>
+      <button
+        className={`project-card${badge ? ` is-${badge}` : ''}`}
+        data-card
+        title={project.elsewhere ? 'Open in another window: a click brings it forward' : undefined}
+        onClick={(event) => void (event.metaKey ? openProjectInNewWindow(project.id) : openProject(project.id))}
+        onContextMenu={onContextMenu}
+      >
         <span className="project-card-top">
           <ProjectLogo project={project} size={40} />
           {badge === 'last' && <span className="project-badge">Last opened</span>}
@@ -163,6 +177,12 @@ function ProjectCard({ project, badge, home, now }: CardProps) {
             <span className="project-badge open">
               <span className="project-badge-dot" aria-hidden="true" />
               Open
+            </span>
+          )}
+          {badge === 'elsewhere' && (
+            <span className="project-badge open elsewhere">
+              <span className="project-badge-dot" aria-hidden="true" />
+              Other window
             </span>
           )}
         </span>

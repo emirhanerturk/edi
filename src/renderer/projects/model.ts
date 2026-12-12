@@ -21,10 +21,13 @@ export function openedLabel(then: number, now: number): string {
 }
 
 /**
- * The card's badge: "Open" on the project open in the window when the screen is shown over it;
- * otherwise "Last opened" on the first card (the list is last opened first), if it was ever opened.
+ * The card's badge: "Other window" on a project open in another window; "Open" on the project open in
+ * this window when the screen is shown over it; otherwise "Last opened" on the first card (the list is
+ * last opened first), if it was ever opened.
  */
-export function badgeOf(project: ProjectView, index: number, projects: ProjectView[]): 'open' | 'last' | null {
+export function badgeOf(project: ProjectView, index: number, projects: ProjectView[]): 'open' | 'elsewhere' | 'last' | null {
+  // Open in another window: a click brings that window forward.
+  if (project.elsewhere) return 'elsewhere';
   if (projects.some((other) => other.open)) return project.open ? 'open' : null;
   return index === 0 && project.openedAt > 0 ? 'last' : null;
 }

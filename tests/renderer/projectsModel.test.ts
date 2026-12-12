@@ -35,6 +35,7 @@ const view = (id: string, over: Partial<ProjectView> = {}): ProjectView => ({
   logoUrl: null,
   exists: true,
   open: false,
+  elsewhere: false,
   ...over,
 });
 
@@ -47,6 +48,13 @@ describe('badgeOf', () => {
   it('marks the open project Open, and nothing else, when one is open', () => {
     const projects = [view('a'), view('b', { open: true })];
     expect(projects.map((project, index) => badgeOf(project, index, projects))).toEqual([null, 'open']);
+  });
+
+  it('marks a project open in another window Other window, whether or not one is open in this one', () => {
+    const none = [view('a', { elsewhere: true }), view('b')];
+    expect(none.map((project, index) => badgeOf(project, index, none))).toEqual(['elsewhere', null]);
+    const one = [view('a'), view('b', { open: true }), view('c', { elsewhere: true })];
+    expect(one.map((project, index) => badgeOf(project, index, one))).toEqual([null, 'open', 'elsewhere']);
   });
 
   it('gives no badge to a first card never opened', () => {

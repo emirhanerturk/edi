@@ -42,6 +42,7 @@ const project = (snippets: Snippet[]): ProjectView => ({
   logoUrl: null,
   exists: true,
   open: true,
+  elsewhere: false,
 });
 
 const runSnippet = vi.fn();

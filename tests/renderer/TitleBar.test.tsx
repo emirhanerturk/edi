@@ -8,6 +8,8 @@ const bridge = vi.hoisted(() => ({
     on: () => () => undefined,
     openUrl: vi.fn(async () => ({ ok: true as const, message: '' })),
     openProject: vi.fn(async () => ({ ok: true as const })),
+    openProjectInNewWindow: vi.fn(async () => ({ ok: true as const })),
+    newWindow: vi.fn(async () => undefined),
     revealProject: vi.fn(async () => undefined),
     projectDraft: vi.fn(async (): Promise<ProjectDraft | null> => null),
     newProject: vi.fn(async (): Promise<ProjectDraft | null> => null),
@@ -31,6 +33,7 @@ const view = (id: string, over: Partial<ProjectView> = {}): ProjectView => ({
   logoUrl: null,
   exists: true,
   open: false,
+  elsewhere: false,
   ...over,
 });
 
@@ -118,6 +121,7 @@ describe('TitleBar', () => {
       'Eedi1 repo',
       'All projects⇧⌘O',
       'New project…⌘O',
+      'New window⇧⌘N',
     ]);
     await act(async () => fireEvent.click(menu.getByRole('menuitem', { name: /edi/ })));
     expect(bridge.edi.openProject).toHaveBeenCalledWith('edi');
@@ -129,5 +133,22 @@ describe('TitleBar', () => {
     fireEvent.click(screen.getByTestId('project-button'));
     fireEvent.click(within(screen.getByTestId('project-menu')).getByRole('menuitem', { name: 'Reveal in Finder' }));
     expect(bridge.edi.revealProject).toHaveBeenCalledWith('quizei');
+  });
+
+  it('⌘-click on a recent project opens it in a new window; one open in another window says so; New window opens one', async () => {
+    useApp.setState({ projects: [quizei, view('edi'), view('kite', { elsewhere: true, repoCount: 3 })] });
+    render(<TitleBar />);
+    fireEvent.click(screen.getByTestId('project-button'));
+    const kite = within(screen.getByTestId('project-menu')).getByRole('menuitem', { name: /kite/ });
+    expect(kite.textContent).toBe('Kkiteother window');
+    expect(kite.title).toBe('Open in another window: brings it forward');
+    await act(async () => fireEvent.click(within(screen.getByTestId('project-menu')).getByRole('menuitem', { name: /edi/ }), { metaKey: true }));
+    expect(bridge.edi.openProjectInNewWindow).toHaveBeenCalledWith('edi');
+    expect(bridge.edi.openProject).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('project-menu')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('project-button'));
+    await act(async () => fireEvent.click(within(screen.getByTestId('project-menu')).getByRole('menuitem', { name: /New window/ })));
+    expect(bridge.edi.newWindow).toHaveBeenCalledTimes(1);
   });
 });

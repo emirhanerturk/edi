@@ -48,15 +48,25 @@ main link. Right-click a card (or its … button) for its links, Edit project…
 Remove from list; a project whose folder has moved offers Locate…. The folders opened before projects
 existed become projects named after them.
 
+**Windows.** Each window has a project of its own, with its own terminals, repositories and tabs, so
+two projects can be worked on side by side. File > New Window (⇧⌘N) opens a window on the Projects
+screen; ⌘-click a project, or pick Open in New Window in its right-click menu, to open it in a window of
+its own. A project is open in one window at a time: on the Projects screen of another window its card
+says "Other window", and opening it there brings its window to the front. A window is named after its
+project, as the Window menu lists it. Closing a window asks first only if something runs in it (a
+terminal's process, unsaved edits, a git operation); closing the last one quits edi.
+
 **Title bar.** The open project's logo and name sit at the left, right after the window buttons; its
-menu edits the project, switches to another one (asking first if a terminal is busy), shows All
-projects (⇧⌘O, over the open project, which keeps running; Esc goes back) or starts a new one. Beside
-it the main link is written out with ↗ (a click opens it in the browser), and +N opens the other links.
+menu edits the project, switches the window to another one (asking first if a terminal is busy; ⌘-click
+opens it in a new window instead), shows All projects (⇧⌘O, over the open project, which keeps running;
+Esc goes back), starts a new one or opens a new window. Beside it the main link is written out with ↗
+(a click opens it in the browser), and +N opens the other links.
 
 **The `edi` command.** `edi <folder>` opens that folder's project in edi from any terminal; `edi .`
 the current folder's, `edi` alone brings edi to the front. A folder that isn't a project yet gets the
-New project sheet, filled in. When edi is already open, the same window switches (asking first if a
-terminal is busy).
+New project sheet, filled in. When edi is already open, the window showing that project comes to the
+front; otherwise the project opens in the window in front if it shows the Projects screen, or else in a
+new window, so the project you were working on keeps running.
 
 ## Terminals
 
@@ -266,8 +276,9 @@ each window has gone by and where the pace leads by its reset. A window that has
 - **Keep Mac Awake.** View > Keep Mac Awake stops the Mac from going to sleep on its own while edi is
   open, so a long Claude Code session or build keeps running. The display may still turn off, and
   closing a laptop's lid still puts it to sleep. Off unless you turn it on.
-- **Remembers** the projects and their snippets, the window position, the panel widths and sides, the
-  diff layout and the History layout.
+- **Remembers** the projects and their snippets, the window position (where the last window closed;
+  a new window opens a step down and right of the one in front), the panel widths and sides, the diff
+  layout and the History layout.
 
 ## Setup
 
@@ -416,14 +427,14 @@ preferences:
   terminal title; the only time it runs `claude` itself is a summary you asked for.
 - **No telemetry, no network.** Fonts are bundled. The app makes no requests of its own; a Claude
   summary is Claude Code's request, made when you press its button.
-- **Asks before closing running work.** Quitting, closing a tab, switching projects or removing
-  the open one asks first when a terminal still has a running process.
+- **Asks before closing running work.** Quitting, closing a window or a tab, switching projects or
+  removing the open one asks first when a terminal still has a running process.
 
 ## Layout
 
 ```
 src/git/        Git commands, status and diff parsing, file listing (no Electron)
-src/main/       main process: workspace polling, Git operations, terminals, projects and logos, saved state
+src/main/       main process: windows (one session each), workspace polling, Git operations, terminals, projects and logos, saved state
 src/preload/    the bridge exposed to the page
 src/renderer/   the React interface
 src/shared/     types and pure rules shared by both sides
