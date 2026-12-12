@@ -43,6 +43,9 @@ export async function addRemote(repo: string): Promise<string> {
   return bare;
 }
 
+/** Chromium won't run as root with its sandbox (a Linux container): the tests then run without it. */
+export const NO_SANDBOX: string[] = process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : [];
+
 export interface Launched {
   app: ElectronApplication;
   page: Page;
@@ -68,7 +71,7 @@ export async function launch(opts: { openDir?: string; userData?: string; usageF
   env.EDI_USAGE_FILE = opts.usageFile ?? join(userData, 'claude-usage.json');
   if (opts.openDir) env.EDI_OPEN_DIR = opts.openDir;
 
-  const app = await _electron.launch({ args: [root, ...(opts.args ?? [])], env });
+  const app = await _electron.launch({ args: [...NO_SANDBOX, root, ...(opts.args ?? [])], env });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
   // A hidden window cannot answer a dialog: in tests the default answer is the first button (confirm).
@@ -79,8 +82,8 @@ export async function launch(opts: { openDir?: string; userData?: string; usageF
 type Asked = { message: string; detail: string; buttons: string[] };
 
 /**
- * From now on, answers the app's "Quit edi?", "Switch folders?", "Close the project?" and "Remove … from
- * the list?" dialogs with the given button and records them, whatever they ask about (a running process,
+ * From now on, answers the app's "Quit edi?", "Switch folders?", "Close the project?", "Close the window?"
+ * and "Remove … from the list?" dialogs with the given button and records them, whatever they ask about (a running process,
  * unsaved files, a git operation): one left unanswered in the hidden window would hang the test's
  * closing. Other dialogs, and the page's
  * `window.confirm` boxes that go through the same function in Electron, are left alone (they are
@@ -95,7 +98,7 @@ export async function answerDialogs(app: ElectronApplication, response: number):
     const fake = async (...args: unknown[]) => {
       const options = (args.length > 1 ? args[1] : args[0]) as Partial<Asked>;
       const message = options.message ?? '';
-      const ours = message === 'Quit edi?' || message === 'Switch folders?' || message === 'Close the project?' || message.startsWith('Remove "');
+      const ours = ['Quit edi?', 'Switch folders?', 'Close the project?', 'Close the window?'].includes(message) || message.startsWith('Remove "');
       if (!ours) return (real as (...a: unknown[]) => unknown)(...args);
       store.__ediDialogs?.push({ message: options.message ?? '', detail: options.detail ?? '', buttons: options.buttons ?? [] });
       return { response: answer, checkboxChecked: false };
@@ -117,4 +120,27 @@ export async function nextMenuPicks(app: ElectronApplication, label: string): Pr
       options?.callback?.();
     };
   }, label);
+}
+
+/** Clicks an item of the app's menu bar, as a click there does. */
+export async function clickAppMenu(app: ElectronApplication, menu: string, label: string): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow, Menu }, [top, name]) => {
+      const item = Menu.getApplicationMenu()
+        ?.items.find((entry) => entry.label === top)
+        ?.submenu?.items.find((entry) => entry.label === name);
+      item?.click(undefined, BrowserWindow.getAllWindows()[0]);
+    },
+    [menu, label] as const,
+  );
+}
+
+/** The windows' titles, sorted: each is named after its project. */
+export function windowTitles(app: ElectronApplication): Promise<string[]> {
+  return app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((window) => window.getTitle()).sort());
+}
+
+/** Closes the window titled `title` as its close button does. */
+export async function closeWindowTitled(app: ElectronApplication, title: string): Promise<void> {
+  await app.evaluate(({ BrowserWindow }, name) => BrowserWindow.getAllWindows().find((window) => window.getTitle() === name)?.close(), title);
 }

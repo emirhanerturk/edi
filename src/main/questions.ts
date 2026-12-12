@@ -15,6 +15,12 @@ const QUESTIONS = {
     git: ['Its result will not be shown.', 'Their results will not be shown.'],
     confirm: 'Close',
   },
+  window: {
+    message: 'Close the window?',
+    suffix: 'Closing it closes its terminals.',
+    git: ['Its result will not be shown.', 'Their results will not be shown.'],
+    confirm: 'Close',
+  },
 } as const;
 
 export type BusyKind = keyof typeof QUESTIONS;

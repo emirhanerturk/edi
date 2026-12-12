@@ -8,6 +8,7 @@ const bridge = vi.hoisted(() => ({
     on: () => () => undefined,
     newProject: vi.fn(async (): Promise<ProjectDraft | null> => null),
     openProject: vi.fn(async () => ({ ok: true as const })),
+    openProjectInNewWindow: vi.fn(async (): Promise<{ ok: true } | { ok: false; error: string }> => ({ ok: true })),
     projectMenu: vi.fn(async (): Promise<string | null> => null),
     projectDraft: vi.fn(async (): Promise<ProjectDraft | null> => null),
     removeProject: vi.fn(async () => ({ ok: true as const })),
@@ -34,6 +35,7 @@ const view = (id: string, over: Partial<ProjectView> = {}): ProjectView => ({
   logoUrl: null,
   exists: true,
   open: false,
+  elsewhere: false,
   ...over,
 });
 
@@ -85,6 +87,33 @@ describe('ProjectsScreen', () => {
   it('opens a project on a click', () => {
     render(<ProjectsScreen overlay={false} />);
     fireEvent.click(within(card('Edi')).getAllByRole('button')[0]!);
+    expect(bridge.edi.openProject).toHaveBeenCalledWith('edi');
+  });
+
+  it('⌘-click, or Open in New Window in its menu, opens a project in a window of its own', async () => {
+    render(<ProjectsScreen overlay={false} />);
+    await act(async () => fireEvent.click(within(card('Edi')).getAllByRole('button')[0]!, { metaKey: true }));
+    expect(bridge.edi.openProjectInNewWindow).toHaveBeenCalledWith('edi');
+    expect(bridge.edi.openProject).not.toHaveBeenCalled();
+
+    bridge.edi.projectMenu.mockResolvedValueOnce('window');
+    await act(async () => fireEvent.contextMenu(within(card('Quizei')).getAllByRole('button')[0]!));
+    expect(bridge.edi.openProjectInNewWindow).toHaveBeenLastCalledWith('quizei');
+
+    bridge.edi.openProjectInNewWindow.mockResolvedValueOnce({ ok: false, error: 'Folder not found' });
+    await act(async () => fireEvent.click(within(card('Edi')).getAllByRole('button')[0]!, { metaKey: true }));
+    expect(screen.getByRole('alert').textContent).toContain('Edi: Folder not found');
+  });
+
+  it('a project open in another window says so; a click on it brings that window forward', async () => {
+    useApp.setState({ projects: useApp.getState().projects.map((project) => (project.id === 'edi' ? { ...project, elsewhere: true } : project)) });
+    render(<ProjectsScreen overlay={false} />);
+    const edi = within(card('Edi'));
+    expect(edi.getByText('Other window')).toBeTruthy();
+    expect(edi.getAllByRole('button')[0]!.title).toBe('Open in another window: a click brings it forward');
+    // It doesn't take Last opened away from the first card.
+    expect(within(card('Quizei')).getByText('Last opened')).toBeTruthy();
+    await act(async () => fireEvent.click(edi.getAllByRole('button')[0]!));
     expect(bridge.edi.openProject).toHaveBeenCalledWith('edi');
   });
 

@@ -121,6 +121,15 @@ describe('closing and removing a project', () => {
     });
   });
 
+  it('asks before closing a window while something runs in it, naming its terminals', () => {
+    expect(busyQuestion('window', 0, 0)).toBeNull();
+    expect(busyQuestion('window', 2, 1)).toMatchObject({
+      message: 'Close the window?',
+      detail: '2 terminals still have a running process. 1 file has unsaved changes. They will be lost. Closing it closes its terminals.',
+      buttons: ['Close', 'Cancel'],
+    });
+  });
+
   it('says the folder stays when a project is removed from the list', () => {
     expect(removeProjectQuestion('Quizei')).toEqual({
       type: 'warning',

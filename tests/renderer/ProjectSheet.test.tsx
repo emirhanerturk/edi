@@ -49,6 +49,7 @@ const project: ProjectView = {
   logoUrl: 'edi-logo://logo/quizei-00000000.png',
   exists: true,
   open: false,
+  elsewhere: false,
 };
 
 const initial = useApp.getState();

@@ -100,10 +100,19 @@ function ProjectMenu({ project }: { project: ProjectView }) {
               <div className="menu-divider" />
               <div className="menu-label">RECENT</div>
               {others.map((other) => (
-                <button key={other.id} className="menu-item" role="menuitem" onClick={() => pick(() => void useApp.getState().openProject(other.id))}>
+                <button
+                  key={other.id}
+                  className="menu-item"
+                  role="menuitem"
+                  title={other.elsewhere ? 'Open in another window: brings it forward' : '⌘-click opens it in a new window'}
+                  onClick={(event) => {
+                    const newWindow = event.metaKey;
+                    pick(() => void (newWindow ? useApp.getState().openProjectInNewWindow(other.id) : useApp.getState().openProject(other.id)));
+                  }}
+                >
                   <ProjectLogo project={other} size={16} />
                   <span className="menu-item-text">{other.name}</span>
-                  <span className="menu-item-hint">{plural(other.repoCount, 'repo', 'repos')}</span>
+                  <span className="menu-item-hint">{other.elsewhere ? 'other window' : plural(other.repoCount, 'repo', 'repos')}</span>
                 </button>
               ))}
             </>
@@ -116,6 +125,10 @@ function ProjectMenu({ project }: { project: ProjectView }) {
           <button className="menu-item" role="menuitem" onClick={() => pick(() => void useApp.getState().startNewProject())}>
             <span className="menu-item-text">New project…</span>
             <span className="menu-item-hint mono">⌘O</span>
+          </button>
+          <button className="menu-item" role="menuitem" onClick={() => pick(() => void edi.newWindow())}>
+            <span className="menu-item-text">New window</span>
+            <span className="menu-item-hint mono">⇧⌘N</span>
           </button>
         </div>
       )}

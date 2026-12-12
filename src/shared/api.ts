@@ -139,6 +139,8 @@ export interface ProjectView extends Project {
   exists: boolean;
   /** It is the project open in the window. */
   open: boolean;
+  /** It is open in another window: opening it brings that window to the front. */
+  elsewhere: boolean;
 }
 
 /** An image that can become a project's logo: found in its folder or picked with Choose…. */
@@ -179,7 +181,7 @@ export interface ProjectInput {
 }
 
 /** The right-click menu of a project card (and of its … button). `link:N`: open the project's Nth link. */
-export type ProjectMenuAction = 'open' | 'edit' | 'reveal' | 'remove' | `link:${number}`;
+export type ProjectMenuAction = 'open' | 'window' | 'edit' | 'reveal' | 'remove' | `link:${number}`;
 
 /** Choose… in the sheet: the image picked, why it can't be used, or null if the panel was cancelled. */
 export type ChosenLogo = { ok: true; logo: LogoCandidate } | { ok: false; error: string } | null;
@@ -450,6 +452,10 @@ export interface EdiApi {
   /** Forgets the project, after asking; its folder stays as it is. The open project closes first. */
   removeProject(projectId: string): Promise<OpenResult>;
   openProject(projectId: string): Promise<OpenResult>;
+  /** Open in New Window: the project in a window of its own; one open in another window brings that window forward. */
+  openProjectInNewWindow(projectId: string): Promise<OpenResult>;
+  /** A new window, on the Projects screen. */
+  newWindow(): Promise<void>;
   /** Locate…: the folder panel, for a project whose folder has moved. */
   locateProject(projectId: string): Promise<OpenResult>;
   revealProject(projectId: string): Promise<void>;

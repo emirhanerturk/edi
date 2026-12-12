@@ -213,6 +213,8 @@ interface AppStore {
   /** Why the project couldn't be opened (shown on the Projects screen). */
   openError: string | null;
   openProject(projectId: string): Promise<void>;
+  /** Open in New Window (⌘-click): the project in a window of its own; one open in another window comes forward. */
+  openProjectInNewWindow(projectId: string): Promise<void>;
   dismissOpenError(): void;
   /** The Projects screen is shown over the open project (All projects, ⇧⌘O). */
   projectsShown: boolean;
@@ -419,6 +421,12 @@ export const useApp = create<AppStore>((set, get) => ({
     const result = await edi.openProject(projectId);
     if (!result.ok && result.cancelled) return; // The user cancelled: not an error.
     set(result.ok ? { openError: null, projectsShown: false } : { openError: `${project?.name ?? 'Project'}: ${result.error}` });
+  },
+  async openProjectInNewWindow(projectId) {
+    const project = get().projects.find((other) => other.id === projectId);
+    const result = await edi.openProjectInNewWindow(projectId);
+    if (!result.ok && result.cancelled) return;
+    set({ openError: result.ok ? null : `${project?.name ?? 'Project'}: ${result.error}` });
   },
   projectsShown: false,
   showProjects: (shown) => set({ projectsShown: shown && get().workspace.dir !== null, openError: null }),
