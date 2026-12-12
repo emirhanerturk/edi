@@ -35,7 +35,7 @@ macOS only for now. Electron, React, xterm.js and node-pty.
 ## Projects
 
 <p align="center">
-  <img src="docs/images/projects.png" alt="The Projects screen: six projects as cards, the last opened one marked">
+  <img src="docs/images/projects.png" alt="The Projects screen: six projects as cards, the last opened one marked and one open in another window">
 </p>
 
 edi opens on the Projects screen and opens nothing on its own: every project as a card in a grid,
